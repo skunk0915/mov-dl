@@ -33,4 +33,20 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 // 拡張機能のインストール時
 chrome.runtime.onInstalled.addListener(() => {
   console.log('Video Downloader がインストールされました');
+
+  // コンテキストメニューの作成
+  chrome.contextMenus.create({
+    id: 'reset-download-history',
+    title: 'ダウンロード履歴をリセット',
+    contexts: ['all']
+  });
+});
+
+// コンテキストメニューのクリック
+chrome.contextMenus.onClicked.addListener((info, tab) => {
+  if (info.menuItemId === 'reset-download-history') {
+    chrome.storage.local.clear(() => {
+      console.log('[Video Downloader Background] ダウンロード履歴をクリアしました');
+    });
+  }
 });

@@ -20,16 +20,34 @@ function normalizeUrl(url) {
 }
 
 // ストレージから既存のダウンロード履歴と連番を読み込み
-chrome.storage.local.get(['downloadedUrls', 'videoSequence'], (result) => {
-  if (result.downloadedUrls) {
-    result.downloadedUrls.forEach(url => downloadedUrls.add(url));
+function loadFromStorage() {
+  chrome.storage.local.get(['downloadedUrls', 'videoSequence'], (result) => {
+    downloadedUrls.clear(); // 既存のものをクリア
+    if (result.downloadedUrls) {
+      result.downloadedUrls.forEach(url => downloadedUrls.add(url));
+    }
+    if (result.videoSequence) {
+      currentSequence = result.videoSequence;
+    } else {
+      currentSequence = 1; // 存在しない場合は1にリセット
+    }
+    initialized = true;
+    console.log('[Video Downloader] 初期化完了 - 現在の連番:', currentSequence);
+    console.log('[Video Downloader] ダウンロード済みURL数:', downloadedUrls.size);
+  });
+}
+
+loadFromStorage();
+
+// ストレージの変更を監視
+chrome.storage.onChanged.addListener((changes, areaName) => {
+  if (areaName === 'local') {
+    // 全てクリアされた、またはdownloadedUrls/videoSequenceが削除・変更された場合
+    if (!changes.downloadedUrls || !changes.videoSequence) {
+       // 全クリアの場合は個別プロパティがundefinedになることがあるため、再読み込み
+       loadFromStorage();
+    }
   }
-  if (result.videoSequence) {
-    currentSequence = result.videoSequence;
-  }
-  initialized = true;
-  console.log('[Video Downloader] 初期化完了 - 現在の連番:', currentSequence);
-  console.log('[Video Downloader] ダウンロード済みURL数:', downloadedUrls.size);
 });
 
 // 5桁の連番ファイル名を生成
